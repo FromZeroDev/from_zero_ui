@@ -51,6 +51,11 @@ class ListField<T extends DAO<U>, U> extends Field<ComparableList<T>> {
   /// transformation applied to selected items from available pool before adding them to ListField rows
   ContextFulFieldValueGetter<List<ActionFromZero>, Field>? availablePoolTableActions;
 
+  /// When showing objects from [availableObjectsPool] as a table, return a
+  /// non-null reason to keep the object visible but disabled. The reason is
+  /// shown as a tooltip and the row is always sorted below the enabled ones.
+  String? Function(T object)? availablePoolRowDisabledReasonGetter;
+
   bool? _allowAddNew;
   bool showBigAddButtonIfEmpty;
   bool collapsed;
@@ -157,6 +162,7 @@ class ListField<T extends DAO<U>, U> extends Field<ComparableList<T>> {
     this.sortObjectsFromAvailablePool = true,
     this.transformSelectedFromAvailablePool,
     this.availablePoolTableActions,
+    this.availablePoolRowDisabledReasonGetter,
     bool? allowAddNew,
     super.clearableGetter = trueFieldGetter,
 
@@ -927,6 +933,11 @@ class ListField<T extends DAO<U>, U> extends Field<ComparableList<T>> {
               rowAddonIsCoveredByBackground: true,
             );
           }
+          final builtRow = _builtRows[e]!;
+          if (builtRow is SimpleRowModel<T> && rowDisabledValidator?.call(builtRow) != null) {
+            // keep disabled rows below the available ones regardless of sorting
+            builtRow.alwaysOnTop = false;
+          }
         }
         if (collapsed!) {
           Widget result = SizedBox(
@@ -1129,6 +1140,7 @@ class ListField<T extends DAO<U>, U> extends Field<ComparableList<T>> {
           onAllSelected: allowMultipleSelection
               ? (value, rows) {
                   for (final row in rows) {
+                    if (rowDisabledValidator?.call(row) != null) continue;
                     selectedObjects.value[row.id] = value ?? false;
                     (row as SimpleRowModel).selected = value ?? false;
                   }
@@ -1831,6 +1843,7 @@ class ListField<T extends DAO<U>, U> extends Field<ComparableList<T>> {
     bool? sortObjectsFromAvailablePool,
     AvailablePoolTransformerFunction<T>? transformSelectedFromAvailablePool,
     ContextFulFieldValueGetter<List<ActionFromZero>, Field>? availablePoolTableActions,
+    String? Function(T object)? availablePoolRowDisabledReasonGetter,
     bool? allowAddNew,
     ListFieldDisplayType? displayType,
     String Function(ListField<DAO<dynamic>, dynamic> field)? toStringGetter,
@@ -1908,6 +1921,8 @@ class ListField<T extends DAO<U>, U> extends Field<ComparableList<T>> {
       allowDuplicateObjectsFromAvailablePool:
           allowDuplicateObjectsFromAvailablePool ?? this.allowDuplicateObjectsFromAvailablePool,
       availablePoolTableActions: availablePoolTableActions ?? this.availablePoolTableActions,
+      availablePoolRowDisabledReasonGetter:
+          availablePoolRowDisabledReasonGetter ?? this.availablePoolRowDisabledReasonGetter,
       allowAddNew: allowAddNew ?? _allowAddNew,
       displayType: displayType ?? this.displayType,
       toStringGetter: toStringGetter ?? this.toStringGetter,
@@ -2134,7 +2149,8 @@ class ListField<T extends DAO<U>, U> extends Field<ComparableList<T>> {
                                   final selected = availableData == null
                                       ? <T>[]
                                       : availableData.where((e) {
-                                          return selectedObjects[e] ?? selectionDefault;
+                                          return (selectedObjects[e] ?? selectionDefault) &&
+                                              (replaceAllRows || availablePoolRowDisabledReasonGetter?.call(e) == null);
                                         }).toList();
                                   return DialogButton.accept(
                                     onPressed: selected.isEmpty
@@ -2750,6 +2766,9 @@ class ListField<T extends DAO<U>, U> extends Field<ComparableList<T>> {
       selectionDefault: selectionDefault,
       rowTapType: RowTapType.none,
       ignoreWidthGettersIfEmpty: false,
+      rowDisabledValidator: availablePoolRowDisabledReasonGetter == null
+          ? null
+          : (row) => availablePoolRowDisabledReasonGetter!(row.id),
       onRowTap: allowAddMultipleFromAvailablePool
           ? null
           : (value) {

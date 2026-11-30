@@ -62,3 +62,7 @@ Show form dialog:
 ```dart
 ContainerDAO(null).edit();
 ```
+
+## Available objects pool
+
+When a `ListField` uses `availableObjectsPoolProvider` / `availableObjectsPoolGetter` and shows candidates as a table, pass `availablePoolRowDisabledReasonGetter` to keep some candidates visible but disabled. Returning a non-null reason greys the row, shows the reason as a tooltip, blocks its selection, and sorts it below the selectable rows.
