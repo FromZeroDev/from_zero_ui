@@ -72,6 +72,9 @@ class ApiState<T> extends Notifier<AsyncValue<T>> with ChangeNotifier {
   final Duration? maxTimeToLive;
   late Future<T> future;
 
+  // Bumped by _runFuture; identifies the build that owns the state and the cancel tokens.
+  int _generation = 0;
+
   // TODO: 2 these should probably be part of the LoadingState?
   late final selfTotalNotifier = ValueNotifier<double?>(null)..addListener(_computeTotal);
   late final selfProgressNotifier = ValueNotifier<double?>(null)..addListener(_computeProgress);
@@ -191,6 +194,7 @@ class ApiState<T> extends Notifier<AsyncValue<T>> with ChangeNotifier {
   }
 
   Future<void> _runFuture() async {
+    final int generation = ++_generation;
     cancel();
     if (!isNoProvider) {
       ref.onDispose(cancel);
@@ -211,7 +215,7 @@ class ApiState<T> extends Notifier<AsyncValue<T>> with ChangeNotifier {
       future = _create(this);
       try {
         final data = await future;
-        if (!mounted) return;
+        if (!mounted || generation != _generation) return;
         state = AsyncValue<T>.data(data);
         if (!isNoProvider) {
           if (disposeDelay case final disposeDelay?) {
@@ -225,8 +229,17 @@ class ApiState<T> extends Notifier<AsyncValue<T>> with ChangeNotifier {
         // If the provider was disposed while this build was awaiting, its Ref is unmounted and
         // whatever this build produced is irrelevant: do not report it as an error, just stop
         // whatever this build started.
-        cancel();
-        if (!mounted) return;
+        if (!mounted) {
+          cancel();
+          return;
+        }
+        // This build was already replaced by a newer one, so the state and the cancel tokens now
+        // belong to that newer build. Cancelling here (e.g. when a late cancellation of this
+        // build's own request arrives) would cancel the newer build's request and leave the
+        // provider stuck in AsyncLoading forever, with no further rebuild to recover. Tokens this
+        // build registered after the newer build's cancel() are left to that build's next
+        // cancel() / disposal.
+        if (generation != _generation) return;
         if (e is DioException) {
           // // this logging should be done in DIO interceptors. That is the only way to ensure it is logged only once for each call.
           // if (err.response==null) {
@@ -252,6 +265,7 @@ class ApiState<T> extends Notifier<AsyncValue<T>> with ChangeNotifier {
             st: st,
           );
         }
+        cancel();
         state = AsyncValue<T>.error(e, st);
       }
     } catch (e, st) {
@@ -261,7 +275,7 @@ class ApiState<T> extends Notifier<AsyncValue<T>> with ChangeNotifier {
         e: e,
         st: st,
       );
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       state = AsyncValue.error(e, st);
     }
   }

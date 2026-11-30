@@ -32,4 +32,6 @@ dependencies:
     path: ../fz_snackbar
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   flutter_lints: ^5.0.0
