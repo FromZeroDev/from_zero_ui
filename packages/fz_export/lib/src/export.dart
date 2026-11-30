@@ -19,6 +19,7 @@ import 'package:fz_dialog/fz_dialog.dart';
 import 'package:fz_file_saver/fz_file_saver.dart';
 import 'package:fz_platform/fz_platform.dart';
 import 'package:fz_scaffold/fz_scaffold.dart';
+import 'package:fz_snackbar/fz_snackbar.dart';
 import 'package:fz_table/fz_table.dart';
 import 'package:fz_theme/fz_theme.dart';
 import 'package:fz_ui_utility/fz_ui_utility.dart';
@@ -444,11 +445,26 @@ class ExportState extends State<Export> {
   Future<void> _executeExcelExport() async {
     final dateFormat = DateFormat("dd-MM-yyyy");
 
+    final excelSheets = widget.excelSheets?.call();
+    if (excelSheets == null) {
+      _showExcelExportWarning('No se pudo exportar: todavía no hay datos para exportar.');
+      return;
+    }
+    final missingSheets = excelSheets.entries.where((entry) => !entry.value.mounted).map((entry) => entry.key).toList();
+    if (missingSheets.isNotEmpty) {
+      _showExcelExportWarning(
+        missingSheets.length == 1
+            ? 'No se pudo exportar: la tabla «${missingSheets.single}» todavía no está cargada.'
+            : 'No se pudo exportar: las tablas ${missingSheets.map((name) => '«$name»').join(', ')} todavía no están cargadas.',
+      );
+      return;
+    }
+
     var excel = Excel.createExcel();
-    widget.excelSheets!()!.forEach((key, value) {
+    excelSheets.forEach((key, value) {
       final sheetObjectPrimary = excel[key];
       final Sheet? sheetObjectSecondary = !value.expandableRowsExist ? null : excel['$key Simple'];
-      final tableWidth = value.currentState!.widget.minWidthGetter!(
+      final tableWidth = value.currentState!.widget.minWidthGetter?.call(
         value.currentState!.currentColumnKeys?.toList() ??
             (value.currentState!.widget.columns?.keys.where(
               (e) => value.currentState!.widget.columns![e]!.flex != 0,
@@ -461,7 +477,7 @@ class ExportState extends State<Export> {
                     (e) => value.currentState!.widget.columns![e]!.flex != 0,
                   ))
               ?.toList();
-      if (colKeys != null && value.currentState!.widget.columns != null) {
+      if (tableWidth != null && colKeys != null && value.currentState!.widget.columns != null) {
         double totalFlex = 0;
         for (final key in colKeys) {
           final col = value.currentState!.widget.columns![key]!;
@@ -627,6 +643,15 @@ class ExportState extends State<Export> {
           format,
         ) ??
         1;
+  }
+
+  void _showExcelExportWarning(String message) {
+    if (!mounted) return;
+    SnackBarFromZero(
+      context: context,
+      type: SnackBarFromZero.warning,
+      title: Text(message),
+    ).show();
   }
 
   String sanitizeForExcel(String input) {

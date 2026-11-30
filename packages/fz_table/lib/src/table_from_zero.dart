@@ -2940,7 +2940,21 @@ class TableFromZeroState<T> extends ConsumerState<TableFromZero<T>> with TickerP
 }
 
 class TableController<T> extends ChangeNotifier {
-  TableFromZeroState<T>? currentState;
+  TableFromZeroState<T>? _currentState;
+  bool _disposed = false;
+
+  TableFromZeroState<T>? get currentState => _currentState;
+  set currentState(TableFromZeroState<T>? value) {
+    if (_currentState == value) return;
+    _currentState = value;
+    // A table mounts or unmounts during build, so notify after the frame.
+    // Listeners (e.g. appbar actions disabled while no table exists) must not
+    // be marked dirty mid-build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed) notifyListeners();
+    });
+  }
+
   List<List<RowModel<T>> Function(List<RowModel<T>>)> extraFilters;
   Map<dynamic, List<ConditionFilter>>? initialConditionFilters;
   Map<dynamic, Map<Object?, bool>>? initialValueFilters;
@@ -3014,6 +3028,12 @@ class TableController<T> extends ChangeNotifier {
         currentState!.filter(notifyListeners: notifyListeners);
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 

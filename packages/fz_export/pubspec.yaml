@@ -43,6 +43,8 @@ dependencies:
     path: ../fz_platform
   fz_scaffold:
     path: ../fz_scaffold
+  fz_snackbar:
+    path: ../fz_snackbar
   fz_table:
     path: ../fz_table
   fz_theme:

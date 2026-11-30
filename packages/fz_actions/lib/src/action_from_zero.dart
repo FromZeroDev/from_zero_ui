@@ -397,7 +397,7 @@ class AnimatedActionFromZero extends StatelessWidget implements ActionFromZero {
   final Listenable animation;
   final ActionFromZero Function() builder;
 
-  AnimatedActionFromZero({
+  const AnimatedActionFromZero({
     required this.animation,
     required this.builder,
     super.key,
@@ -416,37 +416,31 @@ class AnimatedActionFromZero extends StatelessWidget implements ActionFromZero {
     ActionBuilder? expandedBuilder,
     bool? centerExpanded,
     String? disablingError,
-  }) => _action.copyWith(
-    onTap: onTap,
-    title: title,
-    icon: icon,
-    color: color,
-    breakpoints: breakpoints,
-    overflowBuilder: overflowBuilder,
-    iconBuilder: iconBuilder,
-    buttonBuilder: buttonBuilder,
-    expandedBuilder: expandedBuilder,
-    centerExpanded: centerExpanded,
-    disablingError: disablingError,
+  }) => AnimatedActionFromZero(
+    animation: animation,
+    builder: () => builder().copyWith(
+      onTap: onTap,
+      title: title,
+      icon: icon,
+      color: color,
+      breakpoints: breakpoints,
+      overflowBuilder: overflowBuilder,
+      iconBuilder: iconBuilder,
+      buttonBuilder: buttonBuilder,
+      expandedBuilder: expandedBuilder,
+      centerExpanded: centerExpanded,
+      disablingError: disablingError,
+    ),
   );
 
-  ActionFromZero? _cachedAction;
-  ActionFromZero get _action {
-    _cachedAction ??= builder();
-    return _cachedAction!;
-  }
+  ActionFromZero get _action => builder();
 
-  void _reset() => _cachedAction = null;
   Widget _buildListenerWrapper(Widget Function(BuildContext) builder) {
-    return _LifecycleHook(
-      onInitState: () => animation.addListener(_reset),
-      onDispose: () => animation.removeListener(_reset),
-      child: AnimatedBuilder(
-        animation: animation,
-        builder: (context, child) {
-          return builder(context);
-        },
-      ),
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        return builder(context);
+      },
     );
   }
 
@@ -493,38 +487,6 @@ class AnimatedActionFromZero extends StatelessWidget implements ActionFromZero {
   String get title => _action.title;
   @override
   int get uniqueId => _action.uniqueId;
-}
-
-class _LifecycleHook extends StatefulWidget {
-  final Widget child;
-  final VoidCallback? onInitState;
-  final VoidCallback? onDispose;
-  const _LifecycleHook({
-    required this.child,
-    this.onInitState,
-    this.onDispose,
-  });
-  @override
-  State<_LifecycleHook> createState() => _LifecycleHookState();
-}
-
-class _LifecycleHookState extends State<_LifecycleHook> {
-  @override
-  void initState() {
-    super.initState();
-    widget.onInitState?.call();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-    widget.onDispose?.call();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return widget.child;
-  }
 }
 
 typedef ApiActionCallback<T, R> = R Function(BuildContext context, List<T> data);
