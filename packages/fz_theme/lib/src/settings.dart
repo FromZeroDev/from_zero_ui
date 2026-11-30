@@ -9,6 +9,7 @@ import 'package:fz_app_update/fz_app_update.dart';
 import 'package:fz_combo/fz_combo.dart';
 import 'package:fz_localizations/fz_localizations.dart';
 import 'package:fz_scaffold/fz_scaffold.dart';
+import 'package:fz_theme/src/storage.dart';
 import 'package:fz_tooltip/fz_tooltip.dart';
 import 'package:fz_ui_utility/fz_ui_utility.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -16,9 +17,17 @@ import 'package:intl/intl.dart';
 
 bool alreadyInitedHive = false;
 Future<void> initHive([String? subdir]) async {
+  // resolveHivePath talks to path_provider over a platform channel.
+  WidgetsFlutterBinding.ensureInitialized();
   if (!alreadyInitedHive) {
+    final String? path = await resolveHivePath(subdir);
     alreadyInitedHive = true;
-    await Hive.initFlutter(subdir);
+    if (path == null) {
+      await Hive.initFlutter(subdir);
+    } else {
+      Hive.init(path);
+      hiveHomePath = path;
+    }
   }
   if (kIsWeb) {
     await Hive.openBox<dynamic>("settings");
