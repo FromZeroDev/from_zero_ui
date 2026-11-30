@@ -247,7 +247,12 @@ class DAO<ModelType> extends ChangeNotifier implements Comparable<dynamic> {
   bool blockNotifyListeners = false;
   BuildContext? _contextForValidation;
   set contextForValidation(BuildContext? value) => _contextForValidation = value;
-  BuildContext? get contextForValidation => _contextForValidation ?? parentDAO?.contextForValidation;
+  BuildContext? get contextForValidation {
+    final ownContext = _contextForValidation;
+    // a context left over from a closed dialog is dead; using it in validators crashes them
+    return ownContext != null && ownContext.mounted ? ownContext : parentDAO?.contextForValidation;
+  }
+
   @override
   void notifyListeners() {
     if (blockNotifyListeners) {
