@@ -199,10 +199,19 @@ class RememberMaxSize extends StatefulWidget {
   /// pass this in to avoid having to build a LayoutBuilder
   final BoxConstraints? constraints;
 
+  /// Forget the remembered size when the available constraints change.
+  ///
+  /// Useful when the parent animates or moves and the widget is temporarily laid
+  /// out with the constraints of the old position, which would otherwise be
+  /// remembered forever. Disabled by default, so the remembered size is kept
+  /// across layout changes.
+  final bool resetOnConstraintsChange;
+
   const RememberMaxSize({
     required this.alignment,
     required this.child,
     this.constraints,
+    this.resetOnConstraintsChange = false,
     super.key,
   });
 
@@ -213,6 +222,7 @@ class RememberMaxSize extends StatefulWidget {
 class _RememberMaxSizeState extends State<RememberMaxSize> {
   final positioningController = PositioningNotifierController();
   Size? maxSize;
+  BoxConstraints? _lastConstraints;
 
   @override
   void initState() {
@@ -250,6 +260,10 @@ class _RememberMaxSizeState extends State<RememberMaxSize> {
   }
 
   Widget buildWithConstraints(BuildContext context, BoxConstraints constraints) {
+    if (widget.resetOnConstraintsChange && constraints != _lastConstraints) {
+      _lastConstraints = constraints;
+      maxSize = null;
+    }
     return SizedBox.fromSize(
       size: maxSize,
       child: OverflowBox(

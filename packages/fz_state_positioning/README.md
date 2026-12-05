@@ -20,3 +20,13 @@ class _MyWidgetState extends State<MyWidget> with StatePositioningMixin {
   }
 }
 ```
+
+## RememberMaxSize
+
+Wraps a child and remembers the largest size it has laid out at, so frequent
+child size changes do not affect the parent layout.
+
+Set `resetOnConstraintsChange: true` when the parent can lay the widget out with
+different constraints, for example while a bar animates to another screen edge.
+The remembered size is then discarded whenever the constraints change, so a
+temporarily large size can't be kept forever.
