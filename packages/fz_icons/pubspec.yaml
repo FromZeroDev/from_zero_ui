@@ -13,7 +13,7 @@ dependencies:
 
   dartx: ^1.2.0
   material_symbols_icons: ^4.2960.0
-  xdg_icon:
+  xdg_icons:
     git:
       url: https://github.com/ross96D/xdg_icon
       ref: 6ca00951df60e20aa21f2f5926bc566c44180843
