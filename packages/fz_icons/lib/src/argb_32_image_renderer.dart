@@ -24,7 +24,49 @@ class ARGB32ImageRenderer extends StatefulWidget {
 
 class _ARGB32ImageRendererState extends State<ARGB32ImageRenderer> {
   // TODO: 3 maybe we should implement a proper ImageProvider so it benefits from flutter caching, etc.
-  late final imageFuture = _convertARGB32ToImage(widget.argb32Data, widget.width, widget.height);
+  Future<ui.Image>? _imageFuture;
+
+  /// Last decoded image, kept only to dispose it once it is replaced
+  ui.Image? _image;
+
+  /// Incremented on every decode so a slow decode can tell it was superseded
+  int _decodeId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _decode();
+  }
+
+  @override
+  void didUpdateWidget(covariant ARGB32ImageRenderer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.width != oldWidget.width ||
+        widget.height != oldWidget.height ||
+        !identical(widget.argb32Data, oldWidget.argb32Data)) {
+      _decode();
+    }
+  }
+
+  void _decode() {
+    final decodeId = ++_decodeId;
+    final future = _convertARGB32ToImage(widget.argb32Data, widget.width, widget.height);
+    _imageFuture = future;
+    future.then((image) {
+      if (!mounted || decodeId != _decodeId) {
+        image.dispose();
+        return;
+      }
+      _image?.dispose();
+      _image = image;
+    });
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +74,7 @@ class _ARGB32ImageRendererState extends State<ARGB32ImageRenderer> {
       width: widget.width.toDouble(),
       height: widget.height.toDouble(),
       child: FutureBuilder<ui.Image>(
-        future: imageFuture,
+        future: _imageFuture,
         builder: (context, snapshot) {
           if (snapshot.hasData) {
             return RawImage(image: snapshot.data, fit: BoxFit.contain);
