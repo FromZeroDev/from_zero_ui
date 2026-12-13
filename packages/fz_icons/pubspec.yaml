@@ -13,7 +13,10 @@ dependencies:
 
   dartx: ^1.2.0
   material_symbols_icons: ^4.2960.0
-  xdg_icons: ^0.1.2
+  xdg_icons:
+    git:
+      url: https://github.com/ross96D/xdg_icon
+      ref: be9a19283ba5840860650ef0ca9d321fad51b35d
 
   fz_tooltip:
     path: ../fz_tooltip

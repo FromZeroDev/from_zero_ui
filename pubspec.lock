@@ -1337,10 +1337,11 @@ packages:
   xdg_icons:
     dependency: transitive
     description:
-      name: xdg_icons
-      sha256: a7eac97d7dd6c85e1b295d8fe4e6be93976709f785f3cfc81e8b3d2f3d61101f
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: be9a19283ba5840860650ef0ca9d321fad51b35d
+      resolved-ref: be9a19283ba5840860650ef0ca9d321fad51b35d
+      url: "https://github.com/ross96D/xdg_icon"
+    source: git
     version: "0.1.2"
   xml:
     dependency: transitive
