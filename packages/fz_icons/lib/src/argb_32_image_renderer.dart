@@ -52,14 +52,20 @@ class _ARGB32ImageRendererState extends State<ARGB32ImageRenderer> {
     final decodeId = ++_decodeId;
     final future = _convertARGB32ToImage(widget.argb32Data, widget.width, widget.height);
     _imageFuture = future;
-    future.then((image) {
-      if (!mounted || decodeId != _decodeId) {
-        image.dispose();
-        return;
-      }
-      _image?.dispose();
-      _image = image;
-    });
+    future.then(
+      (image) {
+        if (!mounted || decodeId != _decodeId) {
+          image.dispose();
+          return;
+        }
+        // Runs before FutureBuilder's own listener, which only then swaps the
+        // painted image, so the old one is never painted again after this.
+        _image?.dispose();
+        _image = image;
+      },
+      // FutureBuilder already renders the failure, this listener only owns disposal.
+      onError: (Object _, StackTrace __) {},
+    );
   }
 
   @override
